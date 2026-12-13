@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TBT Paraphrase
  * Description:       Sentence transformations for speaking practice. The teacher writes or generates pairs (original sentence → opening words → model answer) on a front-end page, records both sentences with ElevenLabs, and shares the exercise by link, QR code or lesson shortcode.
- * Version:           2.0.1
+ * Version:           2.0.2
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            The Blue Tree
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TBTPR_VERSION', '2.0.1' );
+define( 'TBTPR_VERSION', '2.0.2' );
 define( 'TBTPR_FILE', __FILE__ );
 define( 'TBTPR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TBTPR_URL', plugin_dir_url( __FILE__ ) );
