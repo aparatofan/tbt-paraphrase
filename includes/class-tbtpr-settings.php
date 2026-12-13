@@ -6,10 +6,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-class TBTP_Settings {
+class TBTPR_Settings {
 
 	const SLUG  = 'tbt-paraphrase';
-	const GROUP = 'tbtp_settings';
+	const GROUP = 'tbtpr_settings';
 
 	public function __construct() {
 		add_action( 'admin_menu', array( $this, 'menu' ), 20 );
@@ -21,16 +21,16 @@ class TBTP_Settings {
 			defined( 'TBT_HUB_SLUG' ) ? TBT_HUB_SLUG : 'tools.php',
 			__( 'TBT Paraphrase', 'tbt-paraphrase' ),
 			__( 'Paraphrase', 'tbt-paraphrase' ),
-			TBTP_Store::admin_capability(),
+			TBTPR_Store::admin_capability(),
 			self::SLUG,
 			array( $this, 'render' )
 		);
 	}
 
 	public function register() {
-		register_setting( self::GROUP, 'tbtp_builder_page_id', array( 'type' => 'integer', 'sanitize_callback' => 'absint', 'default' => 0 ) );
-		register_setting( self::GROUP, 'tbtp_player_page_id', array( 'type' => 'integer', 'sanitize_callback' => 'absint', 'default' => 0 ) );
-		register_setting( self::GROUP, 'tbtp_voices', array( 'type' => 'array', 'sanitize_callback' => array( $this, 'clean_voices' ), 'default' => array() ) );
+		register_setting( self::GROUP, 'tbtpr_builder_page_id', array( 'type' => 'integer', 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::GROUP, 'tbtpr_player_page_id', array( 'type' => 'integer', 'sanitize_callback' => 'absint', 'default' => 0 ) );
+		register_setting( self::GROUP, 'tbtpr_voices', array( 'type' => 'array', 'sanitize_callback' => array( $this, 'clean_voices' ), 'default' => array() ) );
 	}
 
 	/**
@@ -43,8 +43,8 @@ class TBTP_Settings {
 			$ok = $ok && preg_match( '/^[A-Za-z0-9_-]{8,64}$/D', $id );
 		}
 		if ( ! $ok ) {
-			add_settings_error( 'tbtp_voices', 'tbtp_voices', __( 'Voices need three different ElevenLabs voice IDs. The previous voices were kept.', 'tbt-paraphrase' ) );
-			return TBTP_AI::voices();
+			add_settings_error( 'tbtpr_voices', 'tbtpr_voices', __( 'Voices need three different ElevenLabs voice IDs. The previous voices were kept.', 'tbt-paraphrase' ) );
+			return TBTPR_AI::voices();
 		}
 		return $ids;
 	}
@@ -73,11 +73,11 @@ class TBTP_Settings {
 
 	public function render() {
 		$keys_url  = admin_url( 'admin.php?page=tbt-hub-ai-keys' );
-		$text_ok   = TBTP_AI::has_text_key();
-		$audio_ok  = '' !== TBTP_AI::audio_key();
-		$teacher   = TBTP_Urls::library_url();
-		$voices    = TBTP_AI::voices();
-		$exercises = TBTP_Store::all();
+		$text_ok   = TBTPR_AI::has_text_key();
+		$audio_ok  = '' !== TBTPR_AI::audio_key();
+		$teacher   = TBTPR_Urls::library_url();
+		$voices    = TBTPR_AI::voices();
+		$exercises = TBTPR_Store::all();
 		?>
 		<div class="wrap">
 			<h1><?php esc_html_e( 'TBT Paraphrase', 'tbt-paraphrase' ); ?></h1>
@@ -101,7 +101,7 @@ class TBTP_Settings {
 			</table>
 			<p class="description">
 				<?php
-				if ( TBTP_AI::hub_ready() ) {
+				if ( TBTPR_AI::hub_ready() ) {
 					printf(
 						/* translators: %s: link to TBT → AI Keys */
 						esc_html__( 'Both keys and the OpenAI model are set in %s, in the Paraphrase rows. Spend shows there too.', 'tbt-paraphrase' ),
@@ -118,8 +118,8 @@ class TBTP_Settings {
 				<h2 class="title"><?php esc_html_e( 'Pages', 'tbt-paraphrase' ); ?></h2>
 				<table class="form-table" role="presentation">
 					<?php
-					$this->page_row( 'tbtp_builder_page_id', __( 'Teacher page', 'tbt-paraphrase' ), __( 'The page with <code>[tbt_paraphrase_generator]</code>. Leave empty to use whichever page holds the shortcode.', 'tbt-paraphrase' ) );
-					$this->page_row( 'tbtp_player_page_id', __( 'Student page', 'tbt-paraphrase' ), __( 'A page with just <code>[tbt_paraphrase]</code> (no id). Student links and QR codes open exercises there.', 'tbt-paraphrase' ) );
+					$this->page_row( 'tbtpr_builder_page_id', __( 'Teacher page', 'tbt-paraphrase' ), __( 'The page with <code>[tbt_paraphrase_generator]</code>. Leave empty to use whichever page holds the shortcode.', 'tbt-paraphrase' ) );
+					$this->page_row( 'tbtpr_player_page_id', __( 'Student page', 'tbt-paraphrase' ), __( 'A page with just <code>[tbt_paraphrase]</code> (no id). Student links and QR codes open exercises there.', 'tbt-paraphrase' ) );
 					?>
 				</table>
 
@@ -128,8 +128,8 @@ class TBTP_Settings {
 				<table class="form-table" role="presentation">
 					<?php for ( $i = 0; $i < 3; $i++ ) : ?>
 						<tr>
-							<th scope="row"><label for="tbtp_voice_<?php echo (int) $i; ?>"><?php echo esc_html( sprintf( /* translators: %d: voice number */ __( 'Voice %d', 'tbt-paraphrase' ), $i + 1 ) ); ?></label></th>
-							<td><input type="text" class="regular-text code" id="tbtp_voice_<?php echo (int) $i; ?>" name="tbtp_voices[]" value="<?php echo esc_attr( $voices[ $i ] ); ?>"></td>
+							<th scope="row"><label for="tbtpr_voice_<?php echo (int) $i; ?>"><?php echo esc_html( sprintf( /* translators: %d: voice number */ __( 'Voice %d', 'tbt-paraphrase' ), $i + 1 ) ); ?></label></th>
+							<td><input type="text" class="regular-text code" id="tbtpr_voice_<?php echo (int) $i; ?>" name="tbtpr_voices[]" value="<?php echo esc_attr( $voices[ $i ] ); ?>"></td>
 						</tr>
 					<?php endfor; ?>
 				</table>
@@ -162,7 +162,7 @@ class TBTP_Settings {
 							<td><?php echo 'published' === $ex['status'] ? esc_html__( 'Published', 'tbt-paraphrase' ) : esc_html__( 'Draft', 'tbt-paraphrase' ); ?></td>
 							<td><?php echo esc_html( $ex['level'] ); ?></td>
 							<td><?php echo (int) count( $ex['rows'] ); ?></td>
-							<td><code><?php echo esc_html( TBTP_Urls::shortcode( $ex['id'] ) ); ?></code></td>
+							<td><code><?php echo esc_html( TBTPR_Urls::shortcode( $ex['id'] ) ); ?></code></td>
 							<td><?php echo esc_html( mysql2date( get_option( 'date_format' ), $ex['modified'] ) ); ?></td>
 						</tr>
 					<?php endforeach; ?>

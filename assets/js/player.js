@@ -4,7 +4,7 @@
  */
 ( function () {
 	'use strict';
-	var t = window.tbtpPlayer || { listen: 'Listen', stop: 'Stop' };
+	var t = window.tbtprPlayer || { listen: 'Listen', stop: 'Stop' };
 	var audio = null;
 	var current = null;
 
@@ -17,7 +17,7 @@
 	}
 
 	document.addEventListener( 'click', function ( e ) {
-		var btn = e.target.closest( '.tbtp-p-listen' );
+		var btn = e.target.closest( '.tbtpr-p-listen' );
 		if ( ! btn ) {
 			return;
 		}

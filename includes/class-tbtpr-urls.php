@@ -6,17 +6,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
-class TBTP_Urls {
+class TBTPR_Urls {
 
 	/** Query parameter carrying an exercise's slug on the student page. */
 	const PARAM = 'paraphrase';
 
-	const EDIT_PARAM = 'tbtp_edit';
-	const NEW_PARAM  = 'tbtp_new';
+	const EDIT_PARAM = 'tbtpr_edit';
+	const NEW_PARAM  = 'tbtpr_new';
 
 	/** The student page (the page holding [tbt_paraphrase]), or ''. */
 	public static function player_page() {
-		return self::page_url( (int) get_option( 'tbtp_player_page_id', 0 ) );
+		return self::page_url( (int) get_option( 'tbtpr_player_page_id', 0 ) );
 	}
 
 	/**
@@ -24,7 +24,7 @@ class TBTP_Urls {
 	 * an unconfigured site work the moment the shortcode is placed.
 	 */
 	public static function builder_page() {
-		$url = self::page_url( (int) get_option( 'tbtp_builder_page_id', 0 ) );
+		$url = self::page_url( (int) get_option( 'tbtpr_builder_page_id', 0 ) );
 		if ( '' !== $url ) {
 			return $url;
 		}
@@ -39,7 +39,7 @@ class TBTP_Urls {
 	/** An exercise's student link, or '' when no student page is set. */
 	public static function exercise_url( $id ) {
 		$base = self::player_page();
-		return '' === $base ? '' : add_query_arg( self::PARAM, rawurlencode( TBTP_Store::slug( (int) $id ) ), $base );
+		return '' === $base ? '' : add_query_arg( self::PARAM, rawurlencode( TBTPR_Store::slug( (int) $id ) ), $base );
 	}
 
 	public static function edit_url( $id ) {

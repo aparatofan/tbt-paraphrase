@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-class TBTP_AI {
+class TBTPR_AI {
 
 	const DEFAULT_MODEL  = 'gpt-4.1-mini';
 	const DEFAULT_VOICES = array( 'UaYTS0wayjmO9KD1LR4R', 'JBFqnCBsd6RMkjVDRZzb', 'EXAVITQu4vr4xnSDxMaL' );
@@ -30,11 +30,11 @@ class TBTP_AI {
 	}
 
 	public static function has_text_key() {
-		return self::hub_ready() && TBT_AI::has_key( TBTP_AI_SLOT );
+		return self::hub_ready() && TBT_AI::has_key( TBTPR_AI_SLOT );
 	}
 
 	public static function audio_key() {
-		return self::hub_ready() ? (string) TBT_AI::audio_key( TBTP_AI_SLOT ) : '';
+		return self::hub_ready() ? (string) TBT_AI::audio_key( TBTPR_AI_SLOT ) : '';
 	}
 
 	/**
@@ -49,7 +49,7 @@ class TBTP_AI {
 		if ( defined( 'TBT_PARAPHRASE_VOICES' ) && is_array( TBT_PARAPHRASE_VOICES ) && 3 === count( TBT_PARAPHRASE_VOICES ) ) {
 			$default = array_values( TBT_PARAPHRASE_VOICES );
 		}
-		$saved = get_option( 'tbtp_voices', array() );
+		$saved = get_option( 'tbtpr_voices', array() );
 		$out   = array();
 		for ( $i = 0; $i < 3; $i++ ) {
 			$id    = is_array( $saved ) && isset( $saved[ $i ] ) ? (string) $saved[ $i ] : '';
@@ -84,31 +84,31 @@ class TBTP_AI {
 	 */
 	public static function generate( array $args ) {
 		if ( ! self::has_text_key() ) {
-			return new WP_Error( 'tbtp_no_key', __( 'There is no OpenAI key for Paraphrase yet. An administrator adds it in TBT → AI Keys.', 'tbt-paraphrase' ), array( 'status' => 503 ) );
+			return new WP_Error( 'tbtpr_no_key', __( 'There is no OpenAI key for Paraphrase yet. An administrator adds it in TBT → AI Keys.', 'tbt-paraphrase' ), array( 'status' => 503 ) );
 		}
 
 		$sources = array();
 		foreach ( (array) ( $args['sources'] ?? array() ) as $line ) {
 			$line = trim( sanitize_text_field( (string) $line ) );
 			if ( '' !== $line ) {
-				$sources[] = mb_substr( $line, 0, TBTP_Store::MAX_FIELD );
+				$sources[] = mb_substr( $line, 0, TBTPR_Store::MAX_FIELD );
 			}
 		}
 		$count = $sources ? count( $sources ) : (int) ( $args['count'] ?? 6 );
 		if ( $count < 1 || $count > self::GENERATE_MAX ) {
 			/* translators: %d: maximum sentences per request */
-			return new WP_Error( 'tbtp_count', sprintf( __( 'Up to %d sentences at a time.', 'tbt-paraphrase' ), self::GENERATE_MAX ), array( 'status' => 400 ) );
+			return new WP_Error( 'tbtpr_count', sprintf( __( 'Up to %d sentences at a time.', 'tbt-paraphrase' ), self::GENERATE_MAX ), array( 'status' => 400 ) );
 		}
 
 		$settings = array(
-			'level' => in_array( $args['level'] ?? '', TBTP_Store::LEVELS, true ) ? $args['level'] : 'B1',
-			'focus' => in_array( $args['focus'] ?? '', TBTP_Store::FOCUS, true ) ? $args['focus'] : 'Grammar',
-			'topic' => mb_substr( trim( sanitize_text_field( (string) ( $args['topic'] ?? '' ) ) ), 0, TBTP_Store::MAX_FIELD ),
+			'level' => in_array( $args['level'] ?? '', TBTPR_Store::LEVELS, true ) ? $args['level'] : 'B1',
+			'focus' => in_array( $args['focus'] ?? '', TBTPR_Store::FOCUS, true ) ? $args['focus'] : 'Grammar',
+			'topic' => mb_substr( trim( sanitize_text_field( (string) ( $args['topic'] ?? '' ) ) ), 0, TBTPR_Store::MAX_FIELD ),
 		);
 		$contexts = self::contexts( (string) ( $args['context'] ?? 'General' ), $count );
 
 		$result = TBT_AI::text(
-			TBTP_AI_SLOT,
+			TBTPR_AI_SLOT,
 			array(
 				'system'        => self::prompt(),
 				'user'          => wp_json_encode( compact( 'settings', 'contexts', 'sources' ) ),
@@ -120,13 +120,13 @@ class TBTP_AI {
 			)
 		);
 		if ( is_wp_error( $result ) ) {
-			return new WP_Error( 'tbtp_ai', $result->get_error_message(), array( 'status' => 502 ) );
+			return new WP_Error( 'tbtpr_ai', $result->get_error_message(), array( 'status' => 502 ) );
 		}
 
 		$decoded = json_decode( (string) $result['text'], true );
 		$rows    = self::parse_rows( is_array( $decoded ) ? ( $decoded['rows'] ?? null ) : null, $contexts, $sources );
 		if ( ! $rows ) {
-			return new WP_Error( 'tbtp_ai_shape', __( 'The AI answer could not be read. Try again.', 'tbt-paraphrase' ), array( 'status' => 502 ) );
+			return new WP_Error( 'tbtpr_ai_shape', __( 'The AI answer could not be read. Try again.', 'tbt-paraphrase' ), array( 'status' => 502 ) );
 		}
 		return $rows;
 	}
@@ -150,7 +150,7 @@ class TBTP_AI {
 			if ( $i >= count( $contexts ) || ! is_array( $row ) ) {
 				break;
 			}
-			$row             = TBTP_Store::row_shape( $row );
+			$row             = TBTPR_Store::row_shape( $row );
 			$row['context']  = $contexts[ $i ];
 			if ( isset( $sources[ $i ] ) ) {
 				$row['original'] = $sources[ $i ];
@@ -158,7 +158,7 @@ class TBTP_AI {
 			if ( '' === $row['answer'] || '' === $row['original'] ) {
 				continue;
 			}
-			if ( '' !== TBTP_Store::row_problem( $row ) ) {
+			if ( '' !== TBTPR_Store::row_problem( $row ) ) {
 				$words          = preg_split( '/\s+/u', $row['answer'] );
 				$row['opening'] = implode( ' ', array_slice( $words, 0, min( 2, max( 1, count( $words ) - 1 ) ) ) );
 			}
@@ -208,7 +208,7 @@ PROMPT;
 		$file    = hash( 'sha256', $voice . wp_json_encode( $payload ) ) . '.mp3';
 		$uploads = wp_upload_dir();
 		if ( ! empty( $uploads['error'] ) ) {
-			return $create ? new WP_Error( 'tbtp_uploads', __( 'Check WordPress uploads permissions.', 'tbt-paraphrase' ), array( 'status' => 500 ) ) : '';
+			return $create ? new WP_Error( 'tbtpr_uploads', __( 'Check WordPress uploads permissions.', 'tbt-paraphrase' ), array( 'status' => 500 ) ) : '';
 		}
 		$dir  = $uploads['basedir'] . '/tbt-paraphrase';
 		$path = $dir . '/' . $file;
@@ -222,10 +222,10 @@ PROMPT;
 
 		$key = self::audio_key();
 		if ( '' === $key ) {
-			return new WP_Error( 'tbtp_no_audio_key', __( 'There is no ElevenLabs key for Paraphrase yet. An administrator adds it in TBT → AI Keys.', 'tbt-paraphrase' ), array( 'status' => 503 ) );
+			return new WP_Error( 'tbtpr_no_audio_key', __( 'There is no ElevenLabs key for Paraphrase yet. An administrator adds it in TBT → AI Keys.', 'tbt-paraphrase' ), array( 'status' => 503 ) );
 		}
 		if ( ! wp_mkdir_p( $dir ) ) {
-			return new WP_Error( 'tbtp_dir', __( 'Cannot create the recording folder.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
+			return new WP_Error( 'tbtpr_dir', __( 'Cannot create the recording folder.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
 		}
 
 		$chars = mb_strlen( $payload['text'] );
@@ -242,28 +242,28 @@ PROMPT;
 			)
 		);
 		if ( is_wp_error( $res ) ) {
-			TBT_AI::log_audio( TBTP_AI_SLOT, $chars, false, 0, 'connection failed' );
-			return new WP_Error( 'tbtp_tts', __( 'Could not reach ElevenLabs. Try again.', 'tbt-paraphrase' ), array( 'status' => 502 ) );
+			TBT_AI::log_audio( TBTPR_AI_SLOT, $chars, false, 0, 'connection failed' );
+			return new WP_Error( 'tbtpr_tts', __( 'Could not reach ElevenLabs. Try again.', 'tbt-paraphrase' ), array( 'status' => 502 ) );
 		}
 		$code  = (int) wp_remote_retrieve_response_code( $res );
 		$audio = (string) wp_remote_retrieve_body( $res );
 		if ( 200 !== $code ) {
-			TBT_AI::log_audio( TBTP_AI_SLOT, $chars, false, $code, 'HTTP ' . $code );
+			TBT_AI::log_audio( TBTPR_AI_SLOT, $chars, false, $code, 'HTTP ' . $code );
 			/* translators: %d: HTTP status */
-			return new WP_Error( 'tbtp_tts', sprintf( __( 'ElevenLabs returned HTTP %d. Check the key in TBT → AI Keys, your credits and the voice IDs.', 'tbt-paraphrase' ), $code ), array( 'status' => 502 ) );
+			return new WP_Error( 'tbtpr_tts', sprintf( __( 'ElevenLabs returned HTTP %d. Check the key in TBT → AI Keys, your credits and the voice IDs.', 'tbt-paraphrase' ), $code ), array( 'status' => 502 ) );
 		}
 		if ( strlen( $audio ) < 256 || ! ( 0 === strpos( $audio, 'ID3' ) || ( 255 === ord( $audio[0] ) && ( ord( $audio[1] ) & 224 ) === 224 ) ) ) {
-			TBT_AI::log_audio( TBTP_AI_SLOT, $chars, false, $code, 'not mp3' );
-			return new WP_Error( 'tbtp_tts', __( 'ElevenLabs did not return MP3 audio.', 'tbt-paraphrase' ), array( 'status' => 502 ) );
+			TBT_AI::log_audio( TBTPR_AI_SLOT, $chars, false, $code, 'not mp3' );
+			return new WP_Error( 'tbtpr_tts', __( 'ElevenLabs did not return MP3 audio.', 'tbt-paraphrase' ), array( 'status' => 502 ) );
 		}
-		TBT_AI::log_audio( TBTP_AI_SLOT, $chars, true, $code );
+		TBT_AI::log_audio( TBTPR_AI_SLOT, $chars, true, $code );
 
 		$tmp = $path . '.' . wp_generate_password( 12, false ) . '.tmp';
 		if ( file_put_contents( $tmp, $audio ) !== strlen( $audio ) || ! rename( $tmp, $path ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
 			if ( file_exists( $tmp ) ) {
 				unlink( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 			}
-			return new WP_Error( 'tbtp_write', __( 'Cannot save the recording.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
+			return new WP_Error( 'tbtpr_write', __( 'Cannot save the recording.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
 		}
 		return $url;
 	}

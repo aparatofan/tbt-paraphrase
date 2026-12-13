@@ -13,7 +13,7 @@
 ( function () {
 	'use strict';
 
-	var cfg = window.tbtpTeacher || {};
+	var cfg = window.tbtprTeacher || {};
 	var t = cfg.i18n || {};
 
 	/* ------------------------------------------------------------------ *
@@ -140,7 +140,7 @@
 		return String( s || '' ).replace( /[’‘]/g, '\'' ).replace( /[“”]/g, '"' );
 	}
 
-	/** Why a pair can't be published, or ''. Twin of TBTP_Store::row_problem(). */
+	/** Why a pair can't be published, or ''. Twin of TBTPR_Store::row_problem(). */
 	function rowProblem( r ) {
 		var opening = String( r.opening || '' ).replace( /(\.\.\.|…)+$/, '' ).trim();
 		if ( ! r.original || ! opening || ! r.answer ) {
@@ -405,7 +405,7 @@
 			function part( key, label, ph, wide ) {
 				d[ key ] = el( 'input', {
 					type: 'text',
-					className: 'tbtp-input tbtp-input--sentence',
+					className: 'tbtpr-input tbtpr-input--sentence',
 					maxlength: '350',
 					placeholder: ph,
 					value: row[ key ],
@@ -419,14 +419,14 @@
 					refreshAudio();
 					refreshApprove();
 				} );
-				return el( 'label', { className: 'tbtp-part' + ( wide ? ' tbtp-field-wide' : '' ) }, [
-					el( 'span', { className: 'tbtp-part-label', text: label } ),
+				return el( 'label', { className: 'tbtpr-part' + ( wide ? ' tbtpr-field-wide' : '' ) }, [
+					el( 'span', { className: 'tbtpr-part-label', text: label } ),
 					d[ key ]
 				] );
 			}
 
-			d.n = el( 'span', { className: 'tbtp-item-n' } );
-			d.ctx = el( 'select', { className: 'tbtp-select tbtp-ctx', 'aria-label': 'Context' }, [
+			d.n = el( 'span', { className: 'tbtpr-item-n' } );
+			d.ctx = el( 'select', { className: 'tbtpr-select tbtpr-ctx', 'aria-label': 'Context' }, [
 				el( 'option', { value: 'General', text: t.general } ),
 				el( 'option', { value: 'Business', text: t.business } )
 			] );
@@ -435,17 +435,17 @@
 				row.context = d.ctx.value;
 				markDirty();
 			} );
-			d.warn = el( 'p', { className: 'tbtp-item-warn', hidden: true } );
+			d.warn = el( 'p', { className: 'tbtpr-item-warn', hidden: true } );
 
-			d.node = el( 'li', { className: 'tbtp-item' }, [
-				el( 'div', { className: 'tbtp-item-head' }, [
+			d.node = el( 'li', { className: 'tbtpr-item' }, [
+				el( 'div', { className: 'tbtpr-item-head' }, [
 					d.n,
 					d.ctx,
-					row.ai ? el( 'span', { className: 'tbtp-src', title: t.aiTagTitle, text: t.aiTag } ) : null,
-					el( 'span', { className: 'tbtp-spacer' } ),
+					row.ai ? el( 'span', { className: 'tbtpr-src', title: t.aiTagTitle, text: t.aiTag } ) : null,
+					el( 'span', { className: 'tbtpr-spacer' } ),
 					el( 'button', {
 						type: 'button',
-						className: 'tbtp-item-x',
+						className: 'tbtpr-item-x',
 						'aria-label': t.removePair,
 						title: t.removePair,
 						text: '×',
@@ -540,8 +540,8 @@
 				showError( errorBox, fmt( t.tooMany, cfg.maxRows ) );
 				return Promise.resolve( false );
 			}
-			body.level = radio( 'tbtp-level' );
-			body.focus = radio( 'tbtp-focus' );
+			body.level = radio( 'tbtpr-level' );
+			body.focus = radio( 'tbtpr-focus' );
 			setBusy( true );
 			var before = statusNode.textContent;
 			statusNode.textContent = busyText;
@@ -560,13 +560,13 @@
 		}
 
 		$( 'generate' ).addEventListener( 'click', function () {
-			var count = parseInt( radio( 'tbtp-count' ), 10 ) || 6;
+			var count = parseInt( radio( 'tbtpr-count' ), 10 ) || 6;
 			state.mode = 'Topic';
-			state.context = radio( 'tbtp-context' ) || 'General';
+			state.context = radio( 'tbtpr-context' ) || 'General';
 			generate(
 				{ count: count, context: state.context, topic: topicInput.value.trim() },
 				$( 'gen-status' ),
-				fmt( t.generating, count, radio( 'tbtp-level' ) )
+				fmt( t.generating, count, radio( 'tbtpr-level' ) )
 			);
 		} );
 
@@ -606,13 +606,13 @@
 					right = el( 'audio', { controls: true, preload: 'none', src: row.audio } );
 				} else {
 					right = el( 'span', {
-						className: 'tbtp-arow-state' + ( row.recording ? ' is-busy' : '' ),
+						className: 'tbtpr-arow-state' + ( row.recording ? ' is-busy' : '' ),
 						text: row.recording ? '…' : ( row.original && row.answer ? t.audioNone : t.audioIncomplete )
 					} );
 				}
-				arows.appendChild( el( 'li', { className: 'tbtp-arow' }, [
-					el( 'span', { className: 'tbtp-item-n', text: String( i + 1 ) } ),
-					el( 'div', { className: 'tbtp-arow-text' }, [
+				arows.appendChild( el( 'li', { className: 'tbtpr-arow' }, [
+					el( 'span', { className: 'tbtpr-item-n', text: String( i + 1 ) } ),
+					el( 'div', { className: 'tbtpr-arow-text' }, [
 						el( 'span', { text: row.original || '—' } ),
 						el( 'span', { text: row.answer || '—' } )
 					] ),
@@ -706,7 +706,7 @@
 			warnings.innerHTML = '';
 			list4.forEach( function ( w ) {
 				warnings.appendChild( el( 'li', { className: w.blocking ? 'is-blocking' : '' }, [
-					el( 'button', { type: 'button', className: 'tbtp-linkbtn', text: w.text, onclick: function () { jumpTo( w ); } } )
+					el( 'button', { type: 'button', className: 'tbtpr-linkbtn', text: w.text, onclick: function () { jumpTo( w ); } } )
 				] ) );
 			} );
 			warnings.hidden = ! list4.length;
@@ -742,8 +742,8 @@
 			return {
 				id: state.id || 0,
 				title: titleInput.value.trim(),
-				level: radio( 'tbtp-level' ),
-				focus: radio( 'tbtp-focus' ),
+				level: radio( 'tbtpr-level' ),
+				focus: radio( 'tbtpr-focus' ),
 				topic: topicInput ? topicInput.value.trim() : '',
 				context: state.context,
 				mode: state.mode,
@@ -831,7 +831,7 @@
 
 		// Details count as edits too.
 		titleInput.addEventListener( 'input', markDirty );
-		root.querySelectorAll( 'input[name="tbtp-level"], input[name="tbtp-focus"]' ).forEach( function ( r ) {
+		root.querySelectorAll( 'input[name="tbtpr-level"], input[name="tbtpr-focus"]' ).forEach( function ( r ) {
 			r.addEventListener( 'change', markDirty );
 		} );
 
@@ -847,8 +847,8 @@
 	}
 
 	function start() {
-		var library = document.querySelector( '.tbtp-teacher [data-role="library"]' );
-		var builder = document.querySelector( '.tbtp-teacher [data-role="builder"]' );
+		var library = document.querySelector( '.tbtpr-teacher [data-role="library"]' );
+		var builder = document.querySelector( '.tbtpr-teacher [data-role="builder"]' );
 		if ( library ) {
 			initLibrary( library );
 		}
