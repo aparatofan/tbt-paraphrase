@@ -1,0 +1,105 @@
+name: Deploy to WordPress
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/**'
+      - 'docs/**'
+      - 'tests/**'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview upload without writing to WordPress
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: ftp-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Never deploy code from a topic branch, even on manual dispatch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate before upload
+        run: |
+          find . -name '*.php' -print0 | xargs -0 -n1 php -l
+          php tests/test.php
+          node --check admin.js
+      - name: Verify secret names and destination
+        id: ftp
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_SERVER_DIR; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing repository secret: $name"
+              exit 1
+            fi
+          done
+          server_dir="${FTP_SERVER_DIR%/}/"
+          case "$server_dir" in
+            /*/tbt-paraphrase/|/tbt-paraphrase/) ;;
+            *) echo "::error::FTP_SERVER_DIR must point to the tbt-paraphrase plugin folder."; exit 1 ;;
+          esac
+          case "$server_dir" in
+            *../*|*//*|*$'\n'*|*$'\r'*) echo "::error::Invalid destination path."; exit 1 ;;
+          esac
+          echo "::add-mask::$server_dir"
+          echo "server-dir=$server_dir" >> "$GITHUB_OUTPUT"
+      - name: Sync changed files
+        id: sync
+        continue-on-error: true
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ steps.ftp.outputs.server-dir }}
+          local-dir: ./
+          protocol: ftps
+          port: 21
+          security: strict
+          dangerous-clean-slate: false
+          dry-run: ${{ inputs.dry_run || false }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/*.md
+            docs/**
+            tests/**
+      - name: Wait before retrying
+        if: steps.sync.outcome == 'failure'
+        run: sleep 60
+      - name: Retry sync
+        if: steps.sync.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ steps.ftp.outputs.server-dir }}
+          local-dir: ./
+          protocol: ftps
+          port: 21
+          security: strict
+          dangerous-clean-slate: false
+          dry-run: ${{ inputs.dry_run || false }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/*.md
+            docs/**
+            tests/**
+
