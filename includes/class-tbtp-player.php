@@ -1,0 +1,161 @@
+<?php
+/**
+ * [tbt_paraphrase] — what students see. Two uses, one shortcode:
+ *
+ *   [tbt_paraphrase id="7"]  inside a lesson (unchanged since 1.0). Shows a
+ *                            published exercise; the lesson page keeps its
+ *                            own access rules, as before.
+ *   [tbt_paraphrase]         the student page. The exercise comes from
+ *                            ?paraphrase={slug}; students must be logged in.
+ *                            The owner (or an administrator) also sees a
+ *                            draft here, with a banner — the preview.
+ *
+ * Never calls a paid API: audio is shown only if it was already recorded.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class TBTP_Player {
+
+	const SHORTCODE = 'tbt_paraphrase';
+
+	public function __construct() {
+		add_shortcode( self::SHORTCODE, array( $this, 'render' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'maybe_enqueue' ) );
+		add_action( 'template_redirect', array( $this, 'maybe_nocache' ) );
+	}
+
+	private function is_player_page() {
+		$id = (int) get_option( 'tbtp_player_page_id', 0 );
+		return $id > 0 && is_page( $id );
+	}
+
+	/** Load the styles in <head> wherever the shortcode is in the content. */
+	public function maybe_enqueue() {
+		$post = is_singular() ? get_post() : null;
+		if ( $post && has_shortcode( $post->post_content, self::SHORTCODE ) ) {
+			self::enqueue();
+		}
+	}
+
+	/** The student page differs per visitor and per exercise. */
+	public function maybe_nocache() {
+		if ( headers_sent() || ! $this->is_player_page() ) {
+			return;
+		}
+		nocache_headers();
+		header( 'X-LiteSpeed-Cache-Control: no-cache' );
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+	}
+
+	public static function enqueue() {
+		static $done = false;
+		if ( $done ) {
+			return;
+		}
+		$done = true;
+		wp_enqueue_style( 'tbtp-tokens', TBTP_URL . 'assets/css/tbt-tokens.css', array(), TBTP_VERSION );
+		wp_enqueue_style( 'tbtp-player', TBTP_URL . 'assets/css/player.css', array( 'tbtp-tokens' ), TBTP_VERSION );
+		wp_enqueue_script( 'tbtp-player', TBTP_URL . 'assets/js/player.js', array(), TBTP_VERSION, true );
+		wp_localize_script(
+			'tbtp-player',
+			'tbtpPlayer',
+			array(
+				'listen' => __( 'Listen', 'tbt-paraphrase' ),
+				'stop'   => __( 'Stop', 'tbt-paraphrase' ),
+			)
+		);
+	}
+
+	public function render( $atts = array() ) {
+		$atts = shortcode_atts( array( 'id' => 0 ), is_array( $atts ) ? $atts : array(), self::SHORTCODE );
+		$id   = absint( $atts['id'] );
+
+		// In a lesson: published only, no extra checks (as in 1.x).
+		if ( $id ) {
+			$ex = TBTP_Store::get_published( $id );
+			if ( ! $ex ) {
+				return '';
+			}
+			self::enqueue();
+			return $this->exercise( $ex, false );
+		}
+
+		// The student page.
+		self::enqueue();
+		if ( ! is_user_logged_in() ) {
+			return $this->message(
+				__( 'Log in to The Blue Tree to practise.', 'tbt-paraphrase' ),
+				'<a class="tbtp-p-btn" href="' . esc_url( wp_login_url( (string) add_query_arg( array() ) ) ) . '">' . esc_html__( 'Log in', 'tbt-paraphrase' ) . '</a>'
+			);
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view.
+		$slug = isset( $_GET[ TBTP_Urls::PARAM ] ) ? sanitize_key( wp_unslash( $_GET[ TBTP_Urls::PARAM ] ) ) : '';
+		$ex   = $slug ? TBTP_Store::get( TBTP_Store::id_by_slug( $slug ) ) : null;
+		if ( $ex && 'draft' === $ex['status'] && ! ( get_current_user_id() === $ex['author'] || current_user_can( 'manage_options' ) ) ) {
+			$ex = null;
+		}
+		if ( ! $ex ) {
+			return $this->message( __( 'This exercise isn\'t available. Ask your teacher for a new link.', 'tbt-paraphrase' ) );
+		}
+		return $this->exercise( $ex, true );
+	}
+
+	private function message( $text, $extra = '' ) {
+		return '<div class="tbt tbtp-player"><div class="tbtp-p-message"><p>' . esc_html( $text ) . '</p>' . $extra . '</div></div>';
+	}
+
+	/**
+	 * @param array $ex   Exercise.
+	 * @param bool  $page On the student page (draft banner possible).
+	 */
+	private function exercise( array $ex, $page ) {
+		$audio = TBTP_AI::audio_for( $ex['rows'] );
+		$count = count( $ex['rows'] );
+		ob_start();
+		?>
+		<section class="tbt tbtp-player<?php echo $page ? ' tbtp-player--page' : ''; ?>" lang="en">
+			<?php if ( 'draft' === $ex['status'] ) : ?>
+				<p class="tbtp-p-draft"><?php esc_html_e( 'Draft preview — only you can see this. Students can open it once you publish it.', 'tbt-paraphrase' ); ?></p>
+			<?php endif; ?>
+			<header class="tbtp-p-head">
+				<p class="tbtp-p-kicker">
+					<?php
+					/* translators: 1: CEFR level, 2: Grammar or Vocabulary, 3: number of pairs */
+					echo esc_html( sprintf( _n( '%1$s · %2$s · %3$d pair', '%1$s · %2$s · %3$d pairs', $count, 'tbt-paraphrase' ), $ex['level'], $ex['focus'], $count ) );
+					?>
+				</p>
+				<h3 class="tbtp-p-title"><?php echo esc_html( $ex['title'] ); ?></h3>
+				<p class="tbtp-p-how"><?php esc_html_e( 'Say the same thing, starting with the opening words. Then show the model answer, listen, and repeat both sentences.', 'tbt-paraphrase' ); ?></p>
+			</header>
+			<ol class="tbtp-p-list">
+				<?php foreach ( $ex['rows'] as $i => $row ) : ?>
+					<li class="tbtp-p-card">
+						<span class="tbtp-p-n" aria-hidden="true"><?php echo (int) $i + 1; ?></span>
+						<div class="tbtp-p-body">
+							<p class="tbtp-p-original"><?php echo esc_html( $row['original'] ); ?></p>
+							<p class="tbtp-p-cue"><span><?php echo esc_html( $row['opening'] ); ?></span> …</p>
+							<details class="tbtp-p-reveal">
+								<summary>
+									<span class="tbtp-p-show"><?php esc_html_e( 'Show the model answer', 'tbt-paraphrase' ); ?></span>
+									<span class="tbtp-p-hide"><?php esc_html_e( 'Hide the model answer', 'tbt-paraphrase' ); ?></span>
+								</summary>
+								<div class="tbtp-p-answer">
+									<p><?php echo esc_html( $row['answer'] ); ?></p>
+									<?php if ( '' !== $audio[ $i ] ) : ?>
+										<button type="button" class="tbtp-p-listen" data-src="<?php echo esc_url( $audio[ $i ] ); ?>"
+											aria-label="<?php esc_attr_e( 'Listen to both sentences', 'tbt-paraphrase' ); ?>"><?php esc_html_e( 'Listen', 'tbt-paraphrase' ); ?></button>
+									<?php endif; ?>
+								</div>
+							</details>
+						</div>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+		</section>
+		<?php
+		return ob_get_clean();
+	}
+}

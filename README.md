@@ -1,43 +1,50 @@
 # TBT Paraphrase
 
-Create reusable sentence transformations in WordPress (PHP 8.0+). Open **TBT Hub → Paraphrase** or **Tools → Paraphrase** without Hub.
+Sentence transformations for speaking practice. Each pair is an **original sentence**, the **opening words** of a paraphrase, and the **model answer**. Students say the paraphrase, show the model answer, then listen to both sentences and repeat.
 
-## Teacher page
+Since 2.0 it works like the other TBT Teacher Tools (Translation Drill is the reference): a front-end teacher page with a library and a four-stage builder, a student link with QR code, and the lesson shortcode. wp-admin holds settings only.
 
-Place `[tbt_paraphrase_generator]` once in a Divi Text module. Use `[tbt_paraphrase_generator hero="yes"]` for a standalone page with a built-in title. Purge LiteSpeed after deployment and exclude the page from any upstream full-page cache.
+## Setup (once)
 
-Signed-out visitors and students see no generator. Signed-in teachers qualify through TBT Hub's tbt_hub_is_teacher(), tbt_use_teaching_tools or the configured management capability (default manage_options). Teachers can spend provider credits. Only grant teaching access to trusted accounts.
+1. **TBT Hub 1.10.0 or newer**, then TBT → **AI Keys** → the **Paraphrase** rows: an OpenAI key (and model, if you don't want the default `gpt-4.1-mini`) and an ElevenLabs key. Paraphrase uses only these keys — never another tool's.
+2. **Teacher page:** a page with `[tbt_paraphrase_generator]` (the 1.x page keeps working). `hero="yes"` adds the built-in blue header for a bare page.
+3. **Student page:** a page with just `[tbt_paraphrase]` (no id).
+4. TBT → **Paraphrase**: choose both pages. Voices are here too (three ElevenLabs voice IDs, used in turn).
+5. Purge LiteSpeed. Both pages send no-cache headers.
 
-The front-end list and edits are restricted to the current user's own exercises, including for administrators. Choose a set and click Open, or select New exercise and click Open. Save, then use Copy shortcode to embed the exercise. Existing administrator-created sets remain with their original authors. Only administrators with manage_options and access to the WordPress admin editor can manage everyone's sets there. The tbt_paraphrase_capability filter configures management access.
+Who can make exercises (unchanged): administrators, TBT teachers (`tbt_hub_is_teacher()`), or anyone with `tbt_use_teaching_tools`. Each teacher sees and edits only their own exercises, administrators included. TBT → Paraphrase lists everyone's, read-only.
 
-## Say it differently · Part 1
+## The teacher page
 
-1. Choose **Try Say it differently · Part 1**. The six editable B1 examples begin with the raincoats exercise. The remaining five are new practice material. The starter needs no OpenAI call.
-2. Check each answer, then choose **Save & record missing audio**. Use **Save text** for silent practice. Each save updates every use of that set. To make another set, select New exercise and click Open.
-3. Paste the displayed shortcode, for example `[tbt_paraphrase id="7"]`, into a Divi Text module. Preview before removing the old toggles. Keep lesson access controls on the containing page.
-4. Learners say a paraphrase, select Show sentence, then play both sentences and repeat. Model answers are examples. No grading or student data is sent to providers.
+- **Library** (`/teacher-page/`): search (titles and sentences), level filter, Create new exercise. Rows: Open/Preview, Edit, Copy link, QR code, Delete. Published rows also show their lesson shortcode.
+- **Builder** (`?tbtp_new=1` / `?tbtp_edit=ID`):
+  1. **Details** — title, level, focus (grammar / vocabulary).
+  2. **Pairs** — *Generate with AI* (how many, context General / Business / Mixed, what to practise) or *Use my sentences* (paste originals for the AI to paraphrase, or write whole pairs by hand). Every pair is editable; the AI tag marks pairs to check.
+  3. **Audio** — records only pairs with no recording. Recordings are reused whenever text and voice match, so nothing is paid for twice.
+  4. **Approve and share** — the TBT standard: Save draft · Preview as a student · Approve and publish / Save changes · Back to draft, then the student link + QR code and **Put it in a lesson** (`[tbt_paraphrase id="7"]`).
 
-## New exercises
+A pair can be published when the model answer starts with the opening words (curly and straight apostrophes count as the same) and differs from the original. Missing audio is a warning, not a block.
 
-Choose Topic and specify the target grammar or vocabulary, or choose My sentences and paste one original per line with an optional target. Choose A1–C2 and 1–20 pairs. Mixed requires an even count and alternates General and Business. In manual mode supply sentences in that order. The generator preserves originals after whitespace and plain-text cleanup. Check context, meaning, level and ambiguity yourself. After generation edit the individual pairs below. Regenerating replaces the review list.
+## What students see
 
-## Server configuration
+- `[tbt_paraphrase id="7"]` in a lesson: the published exercise, as in 1.x. The lesson's own access rules apply.
+- The student link (`/student-page/?paraphrase=abc123`): students must be logged in. A draft opens only for its owner, with a preview banner.
 
-By default the plugin reads TBT_NOTES_OPENAI_API_KEY and TBT_NOTES_ELEVENLABS_API_KEY. To override them, set the following in wp-config.php before WordPress loads, using your own keys. Never commit real keys.
+Neither ever calls a paid API.
 
-```php
-define('TBT_PARAPHRASE_OPENAI_API_KEY', 'replace-me');
-define('TBT_PARAPHRASE_ELEVENLABS_API_KEY', 'replace-me');
-define('TBT_PARAPHRASE_MODEL', 'gpt-4.1-mini');
-define('TBT_PARAPHRASE_VOICES', ['UaYTS0wayjmO9KD1LR4R','JBFqnCBsd6RMkjVDRZzb','EXAVITQu4vr4xnSDxMaL']);
+## Data (contracts — additive only)
+
+- Post type `tbt_paraphrase`, meta `_tbt_para` (`title, mode, focus, level, context, topic, rows[{original, opening, answer, context}]`), `post_status` publish/draft. All 1.x sets are published and keep their IDs and shortcodes.
+- `_tbt_para_slug` — the student-link slug, created on first use.
+- Recordings: `uploads/tbt-paraphrase/<sha256(voice + {"model_id","text"})>.mp3` — unchanged from 1.x, so existing audio is found again. Voice = pair position mod 3.
+- Options: `tbtp_builder_page_id`, `tbtp_player_page_id`, `tbtp_voices` (defaults to the 1.x `TBT_PARAPHRASE_VOICES` constant if it was set).
+
+## Checks
+
+```bash
+for f in tbt-paraphrase.php includes/*.php; do php -l "$f"; done
+php tests/test.php
+node --check assets/js/teacher.js && node --check assets/js/player.js
 ```
 
-The last two settings are optional defaults. Use a Chat Completions model supporting JSON object output and three distinct voice IDs available to your ElevenLabs account. OpenAI receives the settings, topic and supplied sentences only on generation. ElevenLabs receives both sentences in one request per uncached pair, with one voice per pair in rotation. Avoid personal or confidential content.
-
-Recordings are public MP3s under the WordPress uploads folder in tbt-paraphrase. Identical text, voice and model reuse the file. Changing a voice or text requires recording again. Retry the save and record button after a failure to reuse successful recordings. Older MP3s are retained. The shortcode never calls paid APIs.
-
-## Deployment and checks
-
-Set GitHub secrets FTP_SERVER (host matching the FTPS certificate), FTP_USERNAME, FTP_PASSWORD and FTP_SERVER_DIR (absolute FTP path ending in /tbt-paraphrase/). Use a dedicated plugin directory. Merging runtime changes into main validates and syncs files via explicit FTPS on port 21. Manual dispatch supports dry runs. Activate TBT Paraphrase in WordPress after first upload.
-
-Run `php tests/test.php` and `node --check admin.js`. PHP tests stub WordPress and both providers. For a live check, generate four B1 mixed advice pairs, confirm two examples of each context, review and record, then check voices 1, 2, 3, 1 and replay both sentences on the lesson page.
+Merging to `main` deploys by FTPS (GitHub Actions). Secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (ends in `/tbt-paraphrase/`).
