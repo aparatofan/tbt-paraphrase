@@ -1,120 +1,98 @@
 <?php
-// Run with php tests/test.php. No network or WordPress installation required.
-if (PHP_SAPI !== 'cli' && !defined('WASM_TEST')) exit;
-define('ABSPATH',__DIR__);
-define('TBT_NOTES_OPENAI_API_KEY','stub');
-define('TBT_NOTES_ELEVENLABS_API_KEY','stub');
-function add_action($name,$callback,...$args){$GLOBALS['actions'][$name]=$callback;}
-function apply_filters($name,$value){return $value;}
-function is_user_logged_in(){return get_current_user_id()>0;}
-function get_current_user_id(){return $GLOBALS['uid']??1;}
-function current_user_can($cap){return in_array($cap,$GLOBALS['caps']??[],true);}
-function tbt_hub_is_teacher(){return current_user_can('manage_tbt_notes');}
-function get_post_field($name,$id){return $GLOBALS['author'];}
-function nocache_headers(){}
-function wp_enqueue_style(...$args){}
-function wp_enqueue_script(...$args){}
-function wp_localize_script($handle,$object,$vars){$GLOBALS['vars']=$vars;}
-function wp_create_nonce($action){return $action;}
-function check_ajax_referer($action,$key){if ($_POST[$key]!==$action) throw new RuntimeException('Bad nonce');}
-function wp_send_json_error($message,$code){throw new RuntimeException($message);}
-function wp_send_json_success($data){throw new Exception('Unexpected success');}
-function wp_unslash($value){return $value;}
-function admin_url($path){return $path;}
-function plugins_url($path,$file){return $path;}
-function add_filter(...$args){}
-function add_shortcode($name,$callback){$GLOBALS['shortcodes'][$name]=$callback;}
-function sanitize_text_field($s){return trim(strip_tags($s));}
-function absint($s){return abs((int)$s);}
-function wp_slash($s){return $s;}
-function wp_insert_post($post,$errors){$GLOBALS['author']=$post['post_author'];return $post['ID'] ?: 7;}
-function get_post_type($id){return $id===7?'tbt_paraphrase':'';}
-function get_post_status($id){return 'publish';}
-function update_post_meta($id,$key,$data){$GLOBALS['meta']=$data;}
-function get_post_meta(...$args){return $GLOBALS['meta'];}
-function is_wp_error($thing){return false;}
-function wp_json_encode($thing){return json_encode($thing);}
-function wp_remote_retrieve_response_code($r){return $GLOBALS['http']??200;}
-function wp_remote_retrieve_body($r){return $r;}
-function wp_remote_post($url,$options){
-    $GLOBALS['calls'][]=$url;
-    if (isset($options['headers']['xi-api-key'])) return 'ID3'.str_repeat('x',500);
-    return json_encode(['choices'=>[['message'=>['content'=>json_encode(['rows'=>$GLOBALS['rows']])]]]]);
+/**
+ * Standalone checks: php tests/test.php. No WordPress, no network.
+ * Covers validation, AI-answer parsing and the recording file name (which
+ * must stay the 1.x one, or every lesson loses its audio).
+ */
+if ( PHP_SAPI !== 'cli' ) {
+	exit;
 }
-function wp_upload_dir(){return ['basedir'=>$GLOBALS['tmp'],'baseurl'=>'https://example.test','error'=>false];}
-function wp_mkdir_p($d){return is_dir($d)||mkdir($d,0700,true);}
-function wp_generate_password(...$args){return 'test';}
-function esc_html($s){return htmlspecialchars($s);}
-function esc_attr($s){return esc_html($s);}
-function esc_url($s){return esc_html($s);}
-function selected($a,$b){if ($a===$b) echo 'selected';}
-function get_posts($opts){$GLOBALS["query"]=$opts;return [];}
-function check($ok,$msg){if (!$ok) throw new Exception($msg);}
-function rejects($fn){try{$fn();}catch(RuntimeException $e){return;} throw new Exception('Expected rejection');}
-use function TBT\Paraphrase\{handle,contexts,recording,exercise};
-require dirname(__DIR__).'/tbt-paraphrase.php';
-$tmp=sys_get_temp_dir().'/para-'.bin2hex(random_bytes(5));
-$rows=[
-    ['original'=>'It would be wise for us to take raincoats.','opening'=>'We’d','answer'=>'We’d better take raincoats.','context'=>'General'],
-    ['original'=>'I suggest we call the client.','opening'=>'Why','answer'=>'Why don’t we call the client?','context'=>'Business']
-];
-$data=['title'=>'Say it differently','topic'=>'Advice','mode'=>'Topic','focus'=>'Grammar','level'=>'B1','context'=>'Mixed','count'=>2];
-rejects(fn()=>contexts('Mixed',3));
-rejects(fn()=>contexts('General',21));
-check(handle($data+['op'=>'generate'])===$rows,'Topic mode');
-$data['mode']='My sentences';
-$data['sources']="We should bring raincoats.\r\nI suggest we call the client.";
-check(handle($data+['op'=>'generate'])[0]['original']==='We should bring raincoats.','Preserve sources');
-$bad=$rows;
-$bad[0]['opening']='We';
-rejects(fn()=>handle($data+['op'=>'save','rows'=>$bad]));
-$id=handle($data+['op'=>'save','rows'=>$rows]);
-check(handle(['op'=>'load','id'=>$id])['rows']===$rows,'Reopen');
-$record=['op'=>'record','id'=>$id,'index'=>0];
-$a=handle($record);
-$http=429;
-$record['index']=1;
-rejects(fn()=>handle($record));
-$http=200;
-check(handle($record)!==$a,'Resume');
-check(recording($rows[0],0,true)===$a && count($calls)===5,'Cached recording');
-check(recording($rows[0],3)===$a && recording($rows[0],2)==='','Voice rotation');
-check(recording(array_merge($rows[0],['answer'=>'New answer']),0)==='','Invalidate changed text');
-$shortcode=$shortcodes['tbt_paraphrase'];
-$html=$shortcode(['id'=>$id]);
-check(substr_count($html,'<details>')===2 && substr_count($html,'<audio')===2 && count($calls)===5,'Public rendering');
-check($shortcode(['id'=>99])==='','Unknown shortcode');
-$generator=$shortcodes['tbt_paraphrase_generator'];
-$uid=0;
-check($generator([])==='' && !isset($vars),'Anonymous');
-$uid=2;
-check($generator([])==='' && !isset($vars),'Student');
-$ajax=$actions['wp_ajax_tbt_para'];
-$_POST=['scope'=>'teacher','nonce'=>'tbt_paraphrase_generator','payload'=>'{"op":"load","id":7}'];
-rejects($ajax);
-$caps=['tbt_use_teaching_tools'];
-$admin=$generator([]);
-check(str_contains($admin,'tp-form') && !str_contains($admin,'<h1>'),'Divi');
-check(DONOTCACHEPAGE && LITESPEED_NO_OPTM && $vars['scope']==='teacher' && $query['author']===2,'Private library');
-foreach (['load','record','save','generate'] as $op) {
-    rejects(fn()=>handle(['op'=>$op,'id'=>7,'index'=>0,'rows'=>$rows]+$data));
+define( 'ABSPATH', __DIR__ );
+define( 'TBTP_AI_SLOT', 'paraphrase' );
+
+class WP_Error {
+	public $code, $message;
+	public function __construct( $code = '', $message = '', $data = null ) { $this->code = $code; $this->message = $message; }
+	public function get_error_message() { return $this->message; }
 }
-check(count($calls)===5,'No paid requests for another teacher');
-rejects($ajax);
-$_POST['scope']='admin';
-rejects($ajax);
-$caps=['manage_tbt_notes'];
-check(str_contains($generator(['hero'=>'yes']),'<h1>Paraphrase</h1>'),'Hub teacher');
-$caps=['manage_options'];
-$generator([]);
-check($query['author']===2,'Admin front-end library');
-rejects($ajax);
-TBT\Paraphrase\editor(false,true);
-check(!isset($query['author']),'Admin full library');
-handle(['op'=>'save','id'=>7,'rows'=>$rows]+$data,true);
-check($author===1,'Admin preserves original author');
-if(defined('WASM_TEST')) { file_put_contents('/teacher',$admin);file_put_contents('/student',$html); }
-foreach(glob($tmp.'/tbt-paraphrase/*.mp3') as $path) unlink($path);
-rmdir($tmp.'/tbt-paraphrase');
-rmdir($tmp);
-echo "All tests passed.\n";
+function is_wp_error( $x ) { return $x instanceof WP_Error; }
+function __( $s ) { return $s; }
+function sanitize_text_field( $s ) { return trim( preg_replace( '/\s+/', ' ', strip_tags( (string) $s ) ) ); }
+function absint( $n ) { return abs( (int) $n ); }
+function wp_json_encode( $x ) { return json_encode( $x ); }
+function get_option( $k, $d = false ) { return $GLOBALS['options'][ $k ] ?? $d; }
+function wp_upload_dir() { return array( 'basedir' => $GLOBALS['tmp'], 'baseurl' => 'https://example.test/up', 'error' => false ); }
+function apply_filters( $n, $v ) { return $v; }
+
+require dirname( __DIR__ ) . '/includes/class-tbtp-store.php';
+require dirname( __DIR__ ) . '/includes/class-tbtp-ai.php';
+
+$fails = 0;
+function check( $name, $ok ) {
+	global $fails;
+	echo ( $ok ? 'ok   ' : 'FAIL ' ) . $name . "\n";
+	$fails += $ok ? 0 : 1;
+}
+$pair = function ( $o, $op, $a, $c = 'General' ) {
+	return array( 'original' => $o, 'opening' => $op, 'answer' => $a, 'context' => $c );
+};
+
+// Row shape.
+$r = TBTP_Store::row_shape( array( 'original' => ' Hi ', 'opening' => 'We’d…', 'answer' => 'x', 'context' => 'Nope' ) );
+check( 'row_shape trims and strips a trailing ellipsis', 'Hi' === $r['original'] && 'We’d' === $r['opening'] );
+check( 'row_shape: unknown context → General', 'General' === $r['context'] );
+
+// Pair problems.
+check( 'valid pair', '' === TBTP_Store::row_problem( $pair( 'It would be wise for us to take raincoats.', 'We’d', 'We’d better take raincoats.' ) ) );
+check( 'curly and straight apostrophes match', '' === TBTP_Store::row_problem( $pair( 'It would be wise to go.', "We'd", 'We’d better go.' ) ) );
+check( 'opening must start the answer', '' !== TBTP_Store::row_problem( $pair( 'A b c.', 'You', 'We should go.' ) ) );
+check( 'answer must go on after the opening', '' !== TBTP_Store::row_problem( $pair( 'A b c.', 'We should go.', 'We should go.' ) ) );
+check( 'answer ≠ original', '' !== TBTP_Store::row_problem( $pair( 'We should go now.', 'We', 'We should go now.' ) ) );
+check( 'incomplete pair', '' !== TBTP_Store::row_problem( $pair( 'A.', '', 'B c.' ) ) );
+
+// Clean rows.
+$rows = array( $pair( 'A.', '', '' ), array(), $pair( '', '', '' ) );
+$c    = TBTP_Store::clean_rows( $rows, false );
+check( 'draft keeps unfinished pairs, drops empty cards', is_array( $c ) && 1 === count( $c ) );
+check( 'publish refuses an unfinished pair', is_wp_error( TBTP_Store::clean_rows( $rows, true ) ) );
+check( 'publish refuses no pairs', is_wp_error( TBTP_Store::clean_rows( array(), true ) ) );
+check( 'publish accepts valid pairs', is_array( TBTP_Store::clean_rows( array( $pair( 'I think you should tell her.', 'If I', 'If I were you, I’d tell her.' ) ), true ) ) );
+check( 'too many pairs', is_wp_error( TBTP_Store::clean_rows( array_fill( 0, 31, $pair( 'a', 'b', 'b c' ) ), false ) ) );
+check( 'too long', is_wp_error( TBTP_Store::clean_rows( array( $pair( str_repeat( 'a', 351 ), 'b', 'b c' ) ), false ) ) );
+
+// Contexts.
+check( 'Mixed alternates from General', array( 'General', 'Business', 'General' ) === TBTP_AI::contexts( 'Mixed', 3 ) );
+check( 'Business throughout', array( 'Business', 'Business' ) === TBTP_AI::contexts( 'Business', 2 ) );
+
+// Parsing AI rows.
+$raw    = array(
+	$pair( 'ignored', 'How', 'How about taking the earlier train?', 'X' ),
+	$pair( 'It’s a good idea to book.', 'Maybe', 'You should book.', 'X' ),
+	$pair( 'extra', 'a', 'a b' ),
+);
+$parsed = TBTP_AI::parse_rows( $raw, array( 'General', 'Business' ), array( 'Why don’t we take the earlier train?' ) );
+check( 'parse: one row per context', 2 === count( $parsed ) );
+check( 'parse: teacher source kept verbatim', 'Why don’t we take the earlier train?' === $parsed[0]['original'] );
+check( 'parse: context from the request', 'Business' === $parsed[1]['context'] );
+check( 'parse: bad opening replaced by the answer\'s first words', 'You should' === $parsed[1]['opening'] && '' === TBTP_Store::row_problem( $parsed[1] ) );
+check( 'parse: garbage → empty', array() === TBTP_AI::parse_rows( 'nope', array( 'General' ), array() ) );
+
+// Recording file name: identical to 1.x so old MP3s are found.
+$GLOBALS['tmp'] = sys_get_temp_dir() . '/tbtp-test-' . getmypid();
+@mkdir( $GLOBALS['tmp'] . '/tbt-paraphrase', 0700, true );
+$o     = 'It would be wise for us to take raincoats.';
+$a     = 'We’d better take raincoats.';
+$v1    = TBTP_AI::DEFAULT_VOICES[1];
+$name1 = hash( 'sha256', $v1 . json_encode( array( 'model_id' => 'eleven_multilingual_v2', 'text' => $o . "\n\n" . $a ) ) ) . '.mp3';
+file_put_contents( $GLOBALS['tmp'] . '/tbt-paraphrase/' . $name1, 'ID3' );
+check( 'recording: finds a 1.x file (pair 2 → voice 2)', 'https://example.test/up/tbt-paraphrase/' . $name1 === TBTP_AI::recording( $o, $a, 1 ) );
+check( 'recording: pair 5 → voice 2 again', TBTP_AI::recording( $o, $a, 4 ) === TBTP_AI::recording( $o, $a, 1 ) );
+check( 'recording: other voice, not recorded → ""', '' === TBTP_AI::recording( $o, $a, 0 ) );
+$GLOBALS['options']['tbtp_voices'] = array( 'bad id!', 'AAAAAAAAAA', 'BBBBBBBBBB' );
+check( 'voices: an invalid saved ID falls back to the default', TBTP_AI::DEFAULT_VOICES[0] === TBTP_AI::voices()[0] && 'AAAAAAAAAA' === TBTP_AI::voices()[1] );
+array_map( 'unlink', glob( $GLOBALS['tmp'] . '/tbt-paraphrase/*' ) );
+@rmdir( $GLOBALS['tmp'] . '/tbt-paraphrase' );
+@rmdir( $GLOBALS['tmp'] );
+
+echo $fails ? "\n{$fails} FAILED\n" : "\nAll passed\n";
+exit( $fails ? 1 : 0 );

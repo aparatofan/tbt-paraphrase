@@ -31,7 +31,8 @@ jobs:
         run: |
           find . -name '*.php' -print0 | xargs -0 -n1 php -l
           php tests/test.php
-          node --check admin.js
+          node --check assets/js/teacher.js
+          node --check assets/js/player.js
       - name: Verify secret names and destination
         id: ftp
         env:
