@@ -9,7 +9,9 @@
 
 .tbt [hidden][hidden][hidden] { display: none !important; }
 
-.tbtpr-player { max-width: 860px; margin: 0 auto var(--tbt-s6); }
+/* Same width as the Matching Game in a lesson (its .tbtmg-game), so the
+   activities on one page line up. */
+.tbtpr-player { width: min(1600px, 100% - 64px); max-width: none; margin: 1.5rem auto; }
 .tbtpr-player--page { padding: var(--tbt-s6) 0 var(--tbt-s8); }
 
 .tbt .tbtpr-p-draft {
