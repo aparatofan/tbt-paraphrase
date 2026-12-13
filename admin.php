@@ -1,11 +1,14 @@
 <?php
 namespace TBT\Paraphrase;
 defined('ABSPATH') || exit;
-$sets = get_posts(['post_type'=>TYPE,'numberposts'=>-1,'orderby'=>'modified']);
+
 ?>
-<div class="wrap tbpara tp-editor">
+<div class="tbpara tp-editor <?php echo $front ? 'tp-front' : 'wrap'; ?>">
+    <?php if ($hero): ?>
     <div class="tp-kicker">The Blue Tree · Teacher tools</div>
     <h1>Paraphrase</h1>
+    <?php endif; ?>
+    <h2><?php echo $front ? 'Your exercises' : 'Saved exercises'; ?></h2>
     <div class="tp-bar">
         <select id="tp-list" aria-label="Saved exercises">
             <option value="">New exercise</option>
@@ -46,5 +49,5 @@ $sets = get_posts(['post_type'=>TYPE,'numberposts'=>-1,'orderby'=>'modified']);
             </div>
         </div>
     </form>
-    <div class="tp-status"><div role="status" id="tp-status"></div><code id="tp-code" hidden></code></div>
+    <div class="tp-status"><div role="status" id="tp-status"></div><code id="tp-code" hidden></code><button id="tp-copy" type="button" hidden>Copy shortcode</button></div>
 </div>
