@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-class TBTP_Store {
+class TBTPR_Store {
 
 	const TYPE      = 'tbt_paraphrase';
 	const META      = '_tbt_para';
@@ -200,12 +200,12 @@ class TBTP_Store {
 	public static function save( array $data, $user_id ) {
 		$id = absint( $data['id'] ?? 0 );
 		if ( $id && ! self::get_owned( $id, $user_id ) ) {
-			return new WP_Error( 'tbtp_not_yours', __( 'That exercise no longer exists, or it isn\'t yours.', 'tbt-paraphrase' ), array( 'status' => 404 ) );
+			return new WP_Error( 'tbtpr_not_yours', __( 'That exercise no longer exists, or it isn\'t yours.', 'tbt-paraphrase' ), array( 'status' => 404 ) );
 		}
 
 		$title = trim( sanitize_text_field( (string) ( $data['title'] ?? '' ) ) );
 		if ( '' === $title ) {
-			return new WP_Error( 'tbtp_title', __( 'Give the exercise a title.', 'tbt-paraphrase' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tbtpr_title', __( 'Give the exercise a title.', 'tbt-paraphrase' ), array( 'status' => 400 ) );
 		}
 		$title   = mb_substr( $title, 0, 150 );
 		$publish = 'published' === ( $data['status'] ?? '' );
@@ -239,7 +239,7 @@ class TBTP_Store {
 			true
 		);
 		if ( is_wp_error( $post ) || ! $post ) {
-			return new WP_Error( 'tbtp_save', __( 'Could not save the exercise. Try again.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
+			return new WP_Error( 'tbtpr_save', __( 'Could not save the exercise. Try again.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
 		}
 		update_post_meta( $post, self::META, wp_slash( $meta ) );
 		self::slug( $post );
@@ -254,9 +254,9 @@ class TBTP_Store {
 	 */
 	public static function delete( $id, $user_id ) {
 		if ( ! self::get_owned( $id, $user_id ) ) {
-			return new WP_Error( 'tbtp_not_yours', __( 'That exercise no longer exists, or it isn\'t yours.', 'tbt-paraphrase' ), array( 'status' => 404 ) );
+			return new WP_Error( 'tbtpr_not_yours', __( 'That exercise no longer exists, or it isn\'t yours.', 'tbt-paraphrase' ), array( 'status' => 404 ) );
 		}
-		return wp_trash_post( $id ) ? true : new WP_Error( 'tbtp_delete', __( 'Could not delete the exercise.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
+		return wp_trash_post( $id ) ? true : new WP_Error( 'tbtpr_delete', __( 'Could not delete the exercise.', 'tbt-paraphrase' ), array( 'status' => 500 ) );
 	}
 
 	/* ------------------------------------------------------------------ *
@@ -283,13 +283,13 @@ class TBTP_Store {
 
 		if ( count( $clean ) > self::MAX_ROWS ) {
 			/* translators: %d: maximum pairs */
-			return new WP_Error( 'tbtp_rows', sprintf( __( 'An exercise can hold up to %d pairs.', 'tbt-paraphrase' ), self::MAX_ROWS ), array( 'status' => 400 ) );
+			return new WP_Error( 'tbtpr_rows', sprintf( __( 'An exercise can hold up to %d pairs.', 'tbt-paraphrase' ), self::MAX_ROWS ), array( 'status' => 400 ) );
 		}
 		foreach ( $clean as $i => $row ) {
 			foreach ( array( 'original', 'opening', 'answer' ) as $key ) {
 				if ( strlen( $row[ $key ] ) > self::MAX_FIELD ) {
 					/* translators: 1: pair number, 2: character limit */
-					return new WP_Error( 'tbtp_long', sprintf( __( 'Pair %1$d is too long (up to %2$d characters per field).', 'tbt-paraphrase' ), $i + 1, self::MAX_FIELD ), array( 'status' => 400 ) );
+					return new WP_Error( 'tbtpr_long', sprintf( __( 'Pair %1$d is too long (up to %2$d characters per field).', 'tbt-paraphrase' ), $i + 1, self::MAX_FIELD ), array( 'status' => 400 ) );
 				}
 			}
 		}
@@ -298,13 +298,13 @@ class TBTP_Store {
 		}
 
 		if ( ! $clean ) {
-			return new WP_Error( 'tbtp_empty', __( 'Add at least one pair before you publish.', 'tbt-paraphrase' ), array( 'status' => 400 ) );
+			return new WP_Error( 'tbtpr_empty', __( 'Add at least one pair before you publish.', 'tbt-paraphrase' ), array( 'status' => 400 ) );
 		}
 		foreach ( $clean as $i => $row ) {
 			$problem = self::row_problem( $row );
 			if ( '' !== $problem ) {
 				/* translators: 1: pair number, 2: what is wrong */
-				return new WP_Error( 'tbtp_pair', sprintf( __( 'Pair %1$d: %2$s', 'tbt-paraphrase' ), $i + 1, $problem ), array( 'status' => 400 ) );
+				return new WP_Error( 'tbtpr_pair', sprintf( __( 'Pair %1$d: %2$s', 'tbt-paraphrase' ), $i + 1, $problem ), array( 'status' => 400 ) );
 			}
 		}
 		return $clean;
