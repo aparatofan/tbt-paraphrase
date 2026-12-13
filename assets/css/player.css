@@ -1,6 +1,11 @@
 /* TBT Paraphrase — student view (lesson shortcode and student page).
    Requires tbt-tokens.css. Card look from the TBT teacher tools: white
-   card, line border, blue rule, Roboto Slab for learning content. */
+   card, line border, Roboto Slab for learning content. The headline sits on
+   light blue with an amber edge, and the pair cards share the amber, so the
+   page is not all blue (Dec 2026). The Matching Game's lesson headline uses
+   the same look. */
+
+.tbt { --tbtpr-accent: #B07605; }
 
 .tbt [hidden][hidden][hidden] { display: none !important; }
 
@@ -14,7 +19,7 @@
 }
 
 .tbtpr-p-head {
-  background-color: var(--tbt-surface); border: 1px solid var(--tbt-line); border-top: 5px solid var(--tbt-blue);
+  background-color: var(--tbt-blue-wash); border: 1px solid var(--tbt-line); border-top: 5px solid var(--tbtpr-accent);
   border-radius: var(--tbt-r-xl); box-shadow: var(--tbt-shadow-md); padding: var(--tbt-s5) var(--tbt-s6);
   margin-bottom: var(--tbt-s5);
 }
@@ -26,13 +31,13 @@
   font-family: var(--tbt-display) !important; font-size: 26px !important; font-weight: 700; line-height: 1.25 !important;
   color: var(--tbt-ink) !important; margin: 0 !important; padding: 0 !important;
 }
-.tbt .tbtpr-p-how { font-size: 16px !important; color: var(--tbt-ink-soft) !important; margin: var(--tbt-s2) 0 0 !important; padding: 0 !important; }
+.tbt .tbtpr-p-how { font-weight: 400; font-size: 16px !important; color: var(--tbt-ink-soft) !important; margin: var(--tbt-s2) 0 0 !important; padding: 0 !important; }
 
 .tbt .tbtpr-p-list { list-style: none !important; margin: 0 !important; padding: 0 !important; display: flex; flex-direction: column; gap: var(--tbt-s3); }
 .tbt .tbtpr-p-card {
   list-style: none !important; margin: 0 !important;
   display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: var(--tbt-s4); align-items: start;
-  background-color: var(--tbt-surface); border: 1.5px solid var(--tbt-line); border-left: 6px solid var(--tbt-blue);
+  background-color: var(--tbt-surface); border: 1.5px solid var(--tbt-line); border-left: 6px solid var(--tbtpr-accent);
   border-radius: var(--tbt-r-lg); padding: var(--tbt-s4) var(--tbt-s5); box-shadow: var(--tbt-shadow-sm);
 }
 .tbtpr-p-n {
@@ -42,11 +47,11 @@
 }
 .tbtpr-p-body { min-width: 0; }
 .tbt .tbtpr-p-original {
-  font-family: var(--tbt-display) !important; font-size: 18px !important; line-height: 1.5 !important;
+  font-family: var(--tbt-display) !important; font-size: 18px !important; font-weight: 400; line-height: 1.5 !important;
   color: var(--tbt-ink) !important; margin: 4px 0 var(--tbt-s2) !important; padding: 0 !important;
 }
 .tbt .tbtpr-p-cue {
-  font-family: var(--tbt-display) !important; font-size: 18px !important; line-height: 1.5 !important;
+  font-family: var(--tbt-display) !important; font-size: 18px !important; font-weight: 400; line-height: 1.5 !important;
   color: var(--tbt-ink-soft) !important; margin: 0 0 var(--tbt-s3) !important; padding: 0 !important;
 }
 .tbtpr-p-cue span {
