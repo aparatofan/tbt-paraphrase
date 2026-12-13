@@ -88,3 +88,11 @@
 .tbpara .tp-status { position:sticky; bottom:10px; background:#e5efff; border-radius:10px; box-shadow:0 3px 14px #14314a12 }
 .tbpara .tp-status div:not(:empty),.tbpara .tp-status code { padding:12px 18px; display:block }
 .tbpara .tp-status code { user-select:all; font-size:15px }
+.tbpara.tp-editor.tp-front { margin:0 auto; text-align:left }
+.tbpara.tp-front :is(input,textarea,select) { box-sizing:border-box; background:#fff; color:var(--ink); line-height:1.55 }
+.tbpara.tp-front select { min-height:40px }
+.tbpara.tp-front h2 { font:600 23px/1.35 "Roboto Slab",Georgia,serif; color:var(--ink); padding:12px 0 0 }
+.tbpara.tp-front .tp-bar > select { flex:1 1 270px; margin:0; min-width:0 }
+.tbpara.tp-editor .tp-status { z-index:2 }
+.tbpara.tp-editor .tp-status code:not([hidden]) { display:inline-block; overflow-wrap:anywhere; white-space:normal }
+.tbpara.tp-editor #tp-copy { margin:6px 12px }

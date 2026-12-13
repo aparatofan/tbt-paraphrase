@@ -18,7 +18,7 @@
     };
     async function api(op, data = {}) {
         const response = await fetch(TBTPara.ajax, {method:'POST', body:new URLSearchParams({
-            action:'tbt_para', nonce:TBTPara.nonce, payload: JSON.stringify({id,op,...data})
+            action:'tbt_para', scope:TBTPara.scope, nonce:TBTPara.nonce, payload: JSON.stringify({id,op,...data})
         })});
         const result = await response.json();
         if (!result.success) throw new Error(result.data || 'Refresh the page and sign in again.');
@@ -65,7 +65,7 @@
         sync();
     }
     function shortcode() {
-        el('code').hidden = !id;
+        el('copy').hidden = el('code').hidden = !id;
         el('code').textContent = '[tbt_paraphrase id="' + id + '"]';
     }
     function openSet(set, nextId) {
@@ -92,6 +92,19 @@
     const settings = () => Object.fromEntries(['title','mode','topic','level','focus','context','sources','count']
         .map(k => [k,fields[k].value.trim()]));
     const discard = () => !dirty || confirm('Discard unsaved changes?');
+    bind('copy', async () => {
+        try {
+            await navigator.clipboard.writeText(el('code').textContent);
+            status('Shortcode copied. Paste it into your lesson.');
+        } catch {
+            const range = document.createRange();
+            range.selectNodeContents(el('code'));
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            status('Shortcode selected. Press Ctrl+C or Command+C to copy.');
+        }
+    });
     bind('demo', () => { if (discard()) openSet(demo,0); });
     bind('open', async () => {
         if (!discard()) return;

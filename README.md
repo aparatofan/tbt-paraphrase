@@ -1,6 +1,14 @@
 # TBT Paraphrase
 
-Create reusable sentence transformations in WordPress (PHP 8.0+). Open **TBT Hub → Paraphrase** or **Tools → Paraphrase** without Hub. The default capability is manage_options, matching Test Publisher. The tbt_paraphrase_capability filter may grant access to trusted teachers. Anyone with this capability can edit all sets and spend API credits.
+Create reusable sentence transformations in WordPress (PHP 8.0+). Open **TBT Hub → Paraphrase** or **Tools → Paraphrase** without Hub.
+
+## Teacher page
+
+Place `[tbt_paraphrase_generator]` once in a Divi Text module. Use `[tbt_paraphrase_generator hero="yes"]` for a standalone page with a built-in title. Purge LiteSpeed after deployment and exclude the page from any upstream full-page cache.
+
+Signed-out visitors and students see no generator. Signed-in teachers qualify through TBT Hub's tbt_hub_is_teacher(), tbt_use_teaching_tools or the configured management capability (default manage_options). Teachers can spend provider credits. Only grant teaching access to trusted accounts.
+
+The front-end list and edits are restricted to the current user's own exercises, including for administrators. Choose a set and click Open, or select New exercise and click Open. Save, then use Copy shortcode to embed the exercise. Existing administrator-created sets remain with their original authors. Only administrators with manage_options and access to the WordPress admin editor can manage everyone's sets there. The tbt_paraphrase_capability filter configures management access.
 
 ## Say it differently · Part 1
 
